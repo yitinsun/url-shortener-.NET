@@ -1,0 +1,13 @@
+{
+  "success_rate": {
+    "compiled_ok": 4,
+    "syntax_failures": 6
+  },
+  "retry_rollback_frequency": 3,
+  "mttr_ms": null,
+  "stage1_epoch_ms": 1796490300000,
+  "stage7_epoch_ms": 1796495577617,
+  "end_to_end_latency_ms": 5277617,
+  "coverage_line_ratio": 0.861952861952862,
+  "updated_at": "2026-12-05T18:32:57Z"
+}

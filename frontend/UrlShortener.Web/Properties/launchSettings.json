@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "UrlShortener.Web": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5173",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
