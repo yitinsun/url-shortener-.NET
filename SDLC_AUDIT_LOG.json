@@ -1,0 +1,130 @@
+[
+  {
+    "timestamp": "2026-12-05T17:05:00Z",
+    "stage": "REQUIREMENTS",
+    "action_taken": "Wrote the .NET spec set, Cursor rules, and governance files from .assets/SDD-Structure.txt. No backend or frontend project was created.",
+    "upstream_dependency": ".assets/SDD-Structure.txt",
+    "upstream_dependency_hash": "bb6dbf9c6ccfbb0b1cbcafbe4db1385e23a58f0963e4df2f167f25c0a780658c",
+    "rationale": "The product contract and gates stay. The runtime target is .NET 10 and ASP.NET Core. Gate 2 is still pending, so Stage 3 stays locked."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Added backend/UrlShortener.Api/Data/schema.sql with the url_mappings table and AUTO_INCREMENT 56800235.",
+    "upstream_dependency": "specs/greenfield/SYSTEM_DESIGN.md",
+    "upstream_dependency_hash": "b6917b26a57fab6b199efe615182e025653c34bbb7fdd17d040b28eac0fd1a9a",
+    "rationale": "Stage 3A. Dev applies this script and ignores an existing database or table. Prod refuses to serve until the same columns exist."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Added Encoding/Base62.cs with Encode and Decode on the alphabet 0-9a-zA-Z.",
+    "upstream_dependency": "specs/greenfield/SYSTEM_DESIGN.md",
+    "upstream_dependency_hash": "b6917b26a57fab6b199efe615182e025653c34bbb7fdd17d040b28eac0fd1a9a",
+    "rationale": "Stage 3B. The short code is the Base62 form of the mapping id, so insert does not retry on a hash collision."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Added the ASP.NET Core API: settings, EF Core 9 with Pomelo 9.0.0, repository, service, hourly expiry cleanup, POST /api/v1/shorten, and GET /short/{shortCode}.",
+    "upstream_dependency": "specs/greenfield/PRD.md",
+    "upstream_dependency_hash": "94e8ef9990f23baf7bcdb5cf855aab66273136907c58776cb3ace4d856a15dcd",
+    "rationale": "Stage 3C. Create returns 201, 400, or 503. Resolve returns 302 for an active code and HTML 404 when the code is missing or expired. APP_ENV=test skips MySQL."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "REPAIR",
+    "action_taken": "Fixed the SQLite identity seed (AUTOINCREMENT plus sqlite_sequence seq 56800234) and the hosted cleanup test so it waits until the row is gone.",
+    "upstream_dependency": "specs/greenfield/TESTING_PLAN.md",
+    "upstream_dependency_hash": "df4383a5647ae0e3701a8a9bfa02ccdd7ff36a3dc5696ac822940257a4b75994",
+    "rationale": "Two Gate 4 runs failed: sqlite_sequence has no unique key, so ON CONFLICT was invalid, and a fixed 200ms wait missed the purge under coverage collection."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "TESTING",
+    "action_taken": "Gate 4 command passed: 29 tests, 0 failed. coverlet JSON 2f9050e0-280c-4daf-a891-4e74331d1dc9 reports 307 covered lines of 375. EnforceApiLineCoverage fails the same command when the ratio is under 0.80.",
+    "upstream_dependency": "specs/greenfield/TESTING_PLAN.md",
+    "upstream_dependency_hash": "df4383a5647ae0e3701a8a9bfa02ccdd7ff36a3dc5696ac822940257a4b75994",
+    "rationale": "coverlet.collector 6.0.4 writes JSON and does not fail the process from Threshold. The test project target reads that JSON and fails dotnet test below 0.80."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Added the Razor Pages UI in frontend/UrlShortener.Web and 22 tests in UrlShortener.Web.Tests. The page calls POST /api/v1/shorten only.",
+    "upstream_dependency": "specs/frontend/PRD.md",
+    "upstream_dependency_hash": "13aa2b3bc84e25c25384eb6ea86a4ab43f7207b861288b4750887c45b795f801",
+    "rationale": "The UI is a separate process on port 5173. A blank lifetime omits ttlInDays. An empty URL is validated locally. An unreachable API shows the network sentence."
+  },
+  {
+    "timestamp": "2026-12-05T17:49:15Z",
+    "stage": "REPAIR",
+    "action_taken": "ShortenClient treats a missing longUrl as empty so an empty form post returns the validation message instead of a null dereference.",
+    "upstream_dependency": "specs/frontend/DESIGN.md",
+    "upstream_dependency_hash": "95154fc0755012ab6544aa9cd737994343de8bcd6ed5cdbf72421553b10abc1a",
+    "rationale": "Razor bound an empty field as null. The UI suite then failed that case with HTTP 500. The re-run passed 22 tests."
+  },
+  {
+    "timestamp": "2026-12-05T18:32:57Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Enabled Swashbuckle at /docs and /openapi.json for dev, test, and DOCS_ENABLED=true. The document title is URL Shortener API 0.1.0 and GET /short/{shortCode} is omitted.",
+    "upstream_dependency": "specs/brownfield/01-add-swagger.md",
+    "upstream_dependency_hash": "6c4f43bdce0e390bebace813f554e00bee8264a59f1365a0429ebb11cc2806ab",
+    "rationale": "The signature [APPROVED: yitin] covers Swashbuckle.AspNetCore 11.0.1. Docs stay unmapped when the flag is false."
+  },
+  {
+    "timestamp": "2026-12-05T18:32:57Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Added LegalPaths and LegalPathMiddleware. Illegal URLs return the existing HTML 404 before endpoint routing.",
+    "upstream_dependency": "specs/brownfield/02-legal-paths.md",
+    "upstream_dependency_hash": "9013392acb7b1b41611e2e158d60eab64ac43d7e86950b749c10ad74c397a069",
+    "rationale": "POST /api/v1/shorten, GET /short/{Base62}, and the docs routes while enabled stay legal. Other paths, including GET /api/v1/shorten, do not reach a redirect."
+  },
+  {
+    "timestamp": "2026-12-05T18:32:57Z",
+    "stage": "IMPLEMENTATION",
+    "action_taken": "Added AngleSharp HtmlSanitizer and SanitizeMiddleware. Markup in longUrl throws SanitizationException and the existing handler returns 400 JSON.",
+    "upstream_dependency": "specs/brownfield/03-security-html.md",
+    "upstream_dependency_hash": "01c2c3794cf845872465da77ac456d675b7d659d7c8dc4ffe98760e7869813ec",
+    "rationale": "The signature [APPROVED: yitin] covers AngleSharp 1.11.0. No authentication package was added. A plain https URL still returns 201."
+  },
+  {
+    "timestamp": "2026-12-05T18:32:57Z",
+    "stage": "REPAIR",
+    "action_taken": "One Gate 4 run failed on the docs routes. Swashbuckle requires {documentName} in its route template, so /openapi.json is served by a Swashbuckle ISwaggerProvider endpoint, and /docs rewrites to the UI index with a base href of /docs/.",
+    "upstream_dependency": "specs/brownfield/01-add-swagger.md",
+    "upstream_dependency_hash": "6c4f43bdce0e390bebace813f554e00bee8264a59f1365a0429ebb11cc2806ab",
+    "rationale": "The failed run returned 301 for /docs and an empty body for /openapi.json. The re-run passed 57 tests."
+  },
+  {
+    "timestamp": "2026-12-05T18:32:57Z",
+    "stage": "TESTING",
+    "action_taken": "Gate 4 command passed: 57 tests, 0 failed. coverlet JSON b1234c6f-ed1b-415b-b868-7d8f3dc579c1 reports 512 covered lines of 594.",
+    "upstream_dependency": "specs/greenfield/TESTING_PLAN.md",
+    "upstream_dependency_hash": "df4383a5647ae0e3701a8a9bfa02ccdd7ff36a3dc5696ac822940257a4b75994",
+    "rationale": "Line coverage is 512/594 = 0.861952861952862, above 0.80. The command includes the legal-path, sanitizer, and OpenAPI cases."
+  },
+  {
+    "timestamp": "2026-12-05T18:32:57Z",
+    "stage": "RELEASE",
+    "action_taken": "docker compose up --build succeeded after ignoring bin/ and obj/. Image url-shortener-net-application:latest is running with MySQL. Measured POST /api/v1/shorten 201 short code 3QkkP, GET /short/3QkkP 302, GET /docs 200, GET /openapi.json 200, GET / 404, and HTML in longUrl 400.",
+    "upstream_dependency": "specs/brownfield/04-refine.md",
+    "upstream_dependency_hash": "1692db9220c8f2e62a3c367b13c91c82193eeefc18999bdb2770a63714f0963b",
+    "rationale": "The first image build copied the Windows obj directory over the Linux restore and failed NETSDK1064 for AngleSharp. .dockerignore keeps bin and obj out of the context. Try-it-out in the browser then returned 201 for https://example.com/from-docs with short code 3QkkQ."
+  },
+  {
+    "timestamp": "2026-12-05T19:17:00Z",
+    "stage": "OBSERVABILITY",
+    "action_taken": "README.md now states start, stop, and restart for the Compose API, the dotnet run API, and the Razor UI.",
+    "upstream_dependency": "specs/brownfield/04-refine.md",
+    "upstream_dependency_hash": "1692db9220c8f2e62a3c367b13c91c82193eeefc18999bdb2770a63714f0963b",
+    "rationale": "The run section had start commands only. Compose and dotnet run both bind port 8080, so the stop command depends on which one is listening."
+  },
+  {
+    "timestamp": "2026-12-05T19:29:00Z",
+    "stage": "OBSERVABILITY",
+    "action_taken": "Wrote .assets/SDD-Summary-Report.md as the evaluation of this repository and listed it in .assets/SDD-Structure.txt.",
+    "upstream_dependency": "C:/dev/ws/github/agenticAI/url-shortener-app/1/url-shortener-app/.assets/SDD-Summary-Report.md",
+    "upstream_dependency_hash": "30df2f21a854011e727e1735129cc8cf4543f9708fddc1cdc4658825f03a19c9",
+    "rationale": "The report follows that document's sections and records this build's specs, 512/594 coverlet ratio, 57 API tests, 22 UI tests, and the Compose measurements. It does not generate code."
+  }
+]

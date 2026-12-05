@@ -1,0 +1,32 @@
+---
+description: v1 URL shortener API stack, schema, and test contract
+globs: backend/**
+alwaysApply: false
+---
+
+# Backend implementation contract
+
+Read `specs/greenfield/PRD.md`, `SYSTEM_DESIGN.md`, `TECH_STACK.md`, and `TESTING_PLAN.md` before changing matching files. The HTTP contract is `specs/contracts/openapi.yaml`.
+
+## Stack
+
+.NET 10, ASP.NET Core, EF Core 9.0.0, Pomelo.EntityFrameworkCore.MySql 9.0.0, options bound from the environment. Tests use SQLite, xUnit, `WebApplicationFactory`, and coverlet line coverage ≥ 0.80. Project is `backend/UrlShortener.Api`. `Swashbuckle.AspNetCore` 11.0.1 and `AngleSharp` 1.11.0 are the signed playbook packages (`01-add-swagger.md`, `03-security-html.md`). Do not add Redis, EF migrations, an auth library, a retry library, Safe Browsing clients, JWT, or OAuth.
+
+API bodies are records in `Web/ShortenDtos.cs`. Queries use EF Core LINQ or parameterized SQL (no interpolated SQL). Secrets via environment variables as in `TECH_STACK.md`.
+
+```csharp
+// allowed
+await db.UrlMappings.Where(row => row.ExpiresAt < cutoff).ExecuteDeleteAsync();
+
+// rejected — Gate 4C
+await db.Database.ExecuteSqlRawAsync(
+    $"DELETE FROM url_mappings WHERE expires_at < '{now:O}'");
+```
+
+## Domain
+
+Namespace `UrlShortener.Api`. `url_mappings` DDL and seed `56800235` from `SYSTEM_DESIGN.md` (`backend/UrlShortener.Api/Data/schema.sql`, utf8mb4). Short codes are plain Base62(id). Idempotent create for an **active** exact `longUrl`. Default TTL 730 days. `GET /short/{shortCode}` returns 302, never 301. Missing or expired codes return **404 HTML**, not JSON and not ProblemDetails.
+
+## Tests
+
+Mandatory modules and cases in `TESTING_PLAN.md`. API tests use `APP_ENV=test` (SQLite, next id 56800235), not a mocked service. Gate 4 command is the `dotnet test` coverage command in that plan, run from `backend/`.
