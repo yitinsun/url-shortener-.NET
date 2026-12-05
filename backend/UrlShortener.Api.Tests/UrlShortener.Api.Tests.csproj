@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.0" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UrlShortener.Api\UrlShortener.Api.csproj" />
+  </ItemGroup>
+
+  <Target Name="EnforceApiLineCoverage" AfterTargets="VSTest">
+    <PropertyGroup>
+      <_CoverageResults Condition="'$(VSTestResultsDirectory)' != ''">$(VSTestResultsDirectory)</_CoverageResults>
+      <_CoverageResults Condition="'$(_CoverageResults)' == ''">$(MSBuildStartupDirectory)\TestResults</_CoverageResults>
+    </PropertyGroup>
+    <Exec WorkingDirectory="$(MSBuildStartupDirectory)" Command="powershell -NoProfile -File &quot;$(MSBuildProjectDirectory)\enforce-line-coverage.ps1&quot; -ResultsDirectory &quot;$(_CoverageResults)&quot;" />
+  </Target>
+
+</Project>

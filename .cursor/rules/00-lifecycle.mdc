@@ -1,0 +1,28 @@
+---
+description: Gated SDLC — Gate 2 lock, stages, audit, high-impact stops
+alwaysApply: true
+---
+
+# Lifecycle governance
+
+Follow `AGENTS.md` and `specs/greenfield/INSTRUCTIONS.md` + `ORCHESTRATION_MANIFEST.md` on every chat.
+
+## Gate 2
+
+If `GATE2_APPROVAL.txt` is missing or lacks `[APPROVED: …]`, do not create or edit `backend/**/*.cs`, `backend/**/*.csproj`, `frontend/**/*.cs`, `frontend/**/*.csproj`, or `frontend/**/*.cshtml`. Refuse and ask for approval. Specs, Docker files, `global.json`, and this rule may be edited.
+
+## Stages
+
+Implement only the current stage. Do not skip Gate 3 (schema + Base62 + ASP.NET Core API) before the Gate 4 `dotnet test` command in `backend/`. On test failure: fix code, never skip a test, max 3 retries, then stop. Do not start Stage 6.
+
+## Lineage
+
+Append `SDLC_AUDIT_LOG.json` and update `SDLC_METRICS.json` per `INSTRUCTIONS.md`. Do not invent coverage or claim generated files in `specs/scenarios/01-greenfield.md`.
+
+## High impact — halt
+
+Changing SQL tables after Gate 2, adding undeclared `UrlShortener.Api.csproj` dependencies, or dropping the 80% / mandatory test bar requires a new human signature. Re-plan to Stage 1 if `PRD.md` or `SYSTEM_DESIGN.md` changes mid-run.
+
+## Frontend
+
+`specs/frontend/` and `20-frontend-dotnet.mdc` may exist. Do not generate `frontend/**` during the API stages. The client does not change the OpenAPI contract.

@@ -1,0 +1,94 @@
+@page
+@model UrlShortener.Web.Pages.IndexModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Short</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-copy">
+        <a class="wordmark" href="/">Short</a>
+        <h1>Create a link. Open it later.</h1>
+        <div class="card">
+          <form method="post" action="/" @(Model.Error is not null ? Html.Raw("aria-describedby=\"form-error\"") : null)>
+            <label for="long-url">Long URL</label>
+            <input id="long-url" name="longUrl" type="text" autocomplete="off" value="@Model.LongUrl">
+            <label for="ttl">Lifetime in days (optional)</label>
+            <input id="ttl" name="ttlInDays" type="text" inputmode="numeric" placeholder="365" value="@Model.TtlInDays">
+            <p class="help">Leave blank for 2 years. Whole days from 1 to 3650.</p>
+            @if (Model.Error is not null)
+            {
+              <p class="error" id="form-error">@Model.Error</p>
+            }
+            <button class="primary" type="submit">Create short link</button>
+          </form>
+        </div>
+        @if (Model.Result is not null)
+        {
+          <div class="card result">
+            <h2>Short link ready</h2>
+            <p class="short-url">@Model.Result.ShortUrl</p>
+            <p>Short code @Model.Result.ShortCode</p>
+            <p>Expiry <time datetime="@Model.Result.ExpiresAt">@Model.Result.ExpiresLabel</time></p>
+            <p class="long-url">@Model.Result.LongUrl</p>
+            <div class="actions">
+              <button type="button" data-short-url="@Model.Result.ShortUrl">Copy short link</button>
+              <a class="open-link" href="@Model.Result.ShortUrl" target="_blank" rel="noopener">Open short link</a>
+            </div>
+          </div>
+        }
+      </div>
+      <img class="hero-photo" src="/assets/hero-desk.webp" alt="Stone table with an open sketchbook, a pencil, and a ceramic cup">
+    </header>
+    <ol class="steps">
+      <li>
+        <img src="/assets/step-paste.webp" alt="Hands lowering a rolled blue sheet into a ceramic bowl">
+        <p class="step-num">1</p>
+        <h2>Paste</h2>
+        <p>The long URL is the request body.</p>
+      </li>
+      <li>
+        <img src="/assets/step-code.webp" alt="Five dotted stones in a row on blue paper">
+        <p class="step-num">2</p>
+        <h2>Code</h2>
+        <p>The service stores a mapping and returns a Base62 short code.</p>
+      </li>
+      <li>
+        <img src="/assets/step-open.webp" alt="Open window looking onto a garden path">
+        <p class="step-num">3</p>
+        <h2>Open</h2>
+        <p>The short URL hits GET /short/{shortCode} and the browser is sent to the long URL with 302.</p>
+      </li>
+    </ol>
+    <p class="note">Codes are plain Base62. Lifetime defaults to two years when omitted.</p>
+    <footer>Short links are served by the API. Opening one leaves this page.</footer>
+  </div>
+  <script src="/app.js"></script>
+  <script>
+    const form = document.querySelector("form");
+    if (form) {
+      form.addEventListener("submit", () => {
+        const button = form.querySelector("button[type=submit]");
+        if (!button) return;
+        button.disabled = true;
+        button.textContent = "Creating…";
+      });
+    }
+    const expiry = document.querySelector("time[datetime]");
+    if (expiry && expiry.dateTime) {
+      const parsed = new Date(expiry.dateTime);
+      if (!Number.isNaN(parsed.valueOf())) {
+        expiry.textContent = parsed.toLocaleString(undefined, { timeZoneName: "short" });
+      }
+    }
+  </script>
+</body>
+</html>

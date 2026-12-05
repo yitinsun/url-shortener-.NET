@@ -1,0 +1,89 @@
+# Repo map — URL shortener on .NET 10
+# Migrated from url-shortener-python. Gates, spec roles, and the HTTP contract stay.
+# Runtime changes: Python 3.13 / FastAPI / Starlette → .NET 10 / ASP.NET Core.
+# This file is the target layout only. It does not generate the app.
+
+.assets/SDD-Summary-Report.md             # evaluation of this repo; does not generate code
+AGENTS.md                                 # gated SDLC; no backend C# until Gate 2
+GATE2_APPROVAL.txt                        # line [APPROVED: …] unlocks the API
+SDLC_AUDIT_LOG.json
+SDLC_METRICS.json
+UrlShortener.sln                          # Api, Web, and both test projects
+global.json                               # SDK 10.0.x (installed: 10.0.404)
+docker-compose.yml                        # MySQL 8 + API; lab env only
+├── .cursor/
+│   ├── rules/
+│   │   ├── 00-lifecycle.mdc              # alwaysApply: Gate 2, stage order, 3-retry stop
+│   │   ├── 10-backend-dotnet.mdc         # globs: backend/**
+│   │   └── 20-frontend-dotnet.mdc        # globs: frontend/**/*.{cs,cshtml,css,js}
+│   └── skills/
+│       └── url-shortener-sdlc/SKILL.md
+├── specs/
+│   ├── greenfield/                       # these files generate the app
+│   │   ├── PRD.md
+│   │   ├── SYSTEM_DESIGN.md
+│   │   ├── TECH_STACK.md                 # .NET 10, ASP.NET Core, EF Core, MySQL; UI is specs/frontend
+│   │   ├── TESTING_PLAN.md               # dotnet test from backend/; line coverage ≥ 80%
+│   │   ├── INSTRUCTIONS.md
+│   │   └── ORCHESTRATION_MANIFEST.md
+│   ├── domain/
+│   │   └── glossary.md
+│   ├── contracts/
+│   │   └── openapi.yaml                  # same paths and codes as PRD.md
+│   ├── brownfield/                       # one playbook per change, after Gate 4
+│   │   ├── 01-add-swagger.md             # Swashbuckle; package and routes stay off until then
+│   │   ├── 02-legal-paths.md             # allowlist; every other API URL returns the HTML 404
+│   │   ├── 03-security-html.md           # public routes + reject HTML in longUrl; no auth
+│   │   └── 04-refine.md                  # README, SDLC_METRICS.json, lineage only
+│   ├── frontend/                         # Razor UI; uses the OpenAPI contract
+│   │   ├── PRD.md                        # create, copy, open — POST /api/v1/shorten
+│   │   ├── DESIGN.md                     # paper/ink UI and four photographs
+│   │   ├── TECH_STACK.md                 # .NET 10, Razor Pages, HttpClient, dev port 5173
+│   │   └── TESTING_PLAN.md
+│   └── scenarios/                        # evaluation indexes only
+│       ├── 01-greenfield.md
+│       ├── 02-brownfield.md
+│       └── 03-ambiguous.md               # options, v1 pick, halt — no tasks
+├── backend/                              # ASP.NET Core Web API, port 8080; after Gate 2
+│   ├── UrlShortener.Api/
+│   │   ├── UrlShortener.Api.csproj       # net10.0; Swashbuckle is not a greenfield package
+│   │   ├── Program.cs                    # host, pipeline, expiry cleanup
+│   │   ├── appsettings.json              # lab defaults; secrets come from the environment
+│   │   ├── Dockerfile
+│   │   ├── Encoding/Base62.cs
+│   │   ├── Data/
+│   │   │   ├── schema.sql                # dev startup; prod does not create tables
+│   │   │   └── UrlShortenerDbContext.cs  # EF Core; not the HTTP models
+│   │   ├── Models/UrlMapping.cs
+│   │   ├── Repositories/UrlMappingRepository.cs
+│   │   ├── Services/UrlShortenerService.cs
+│   │   ├── Scheduling/ExpiredMappingCleanupService.cs
+│   │   └── Web/
+│   │       ├── ShortenDtos.cs            # frozen request and response records
+│   │       ├── ShortenEndpoints.cs       # POST /api/v1/shorten, GET /short/{shortCode}
+│   │       ├── ApiErrors.cs              # 400 and 503 JSON; one error shape
+│   │       └── StatusPages.cs            # missing or expired code → HTML 404
+│   └── UrlShortener.Api.Tests/
+│       └── UrlShortener.Api.Tests.csproj # xUnit, WebApplicationFactory, SQLite, coverlet
+└── frontend/                             # Razor UI, port 5173; not a reference of the API project
+    ├── UrlShortener.Web/
+    │   ├── UrlShortener.Web.csproj       # net10.0; no UI kit, no Node toolchain
+    │   ├── Program.cs                    # browser uses this origin; /api forwards to port 8080
+    │   ├── ShortenClient.cs              # only type that knows the JSON path and status codes
+    │   ├── Pages/
+    │   │   ├── Index.cshtml
+    │   │   └── NotFound.cshtml
+    │   └── wwwroot/
+    │       ├── app.js                    # clipboard copy only
+    │       ├── styles.css
+    │       ├── fonts/                    # Fraunces and Source Sans 3, woff2
+    │       └── assets/                   # hero-desk, step-paste, step-code, step-open
+    └── UrlShortener.Web.Tests/
+        └── UrlShortener.Web.Tests.csproj
+
+# Unchanged product rules
+# - POST /api/v1/shorten; GET /short/{shortCode} returns 302; missing or expired → HTML 404
+# - Written contract: specs/contracts/openapi.yaml
+# - Gate 2 before backend/**/*.cs or either .csproj; brownfield playbooks only after Gate 4
+# - Line coverage ≥ 80%; on failure fix code, never skip a test; max 3 retries, then stop
+# - Out of v1: Redis, an auth library, JWT, a migration tool, Safe Browsing, custom aliases, click counts
